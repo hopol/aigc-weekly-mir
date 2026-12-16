@@ -9,7 +9,7 @@ const containerEnv = Object.fromEntries(
 )
 
 export class AgentContainer extends Container {
-  sleepAfter = '10m'
+  sleepAfter = '2m'
   defaultPort = PORT
 
   private _watchPromise?: Promise<void>

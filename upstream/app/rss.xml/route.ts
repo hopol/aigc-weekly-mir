@@ -5,19 +5,41 @@ import { renderMarkdown } from '@/lib/markdown'
 import { getBaseUrl } from '@/lib/url'
 import { getWeeklyListUncached } from '@/lib/weekly/data'
 
-const RSS_CACHE_TTL_SECONDS = 3600
+const RSS_CACHE_TTL_SECONDS = 21600
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const weeklyResult = await getWeeklyListUncached({ pageSize: 10 })
-  const weeks = weeklyResult.items
   const baseUrl = getBaseUrl()
 
   if (!baseUrl) {
     console.error('NEXT_PUBLIC_BASE_URL is required to generate RSS feed')
     return new Response('Server configuration error', { status: 500 })
   }
+
+  const cacheKey = new Request(`${baseUrl}/rss.xml`, { method: 'GET' })
+  const edgeCache = typeof caches !== 'undefined'
+    ? (caches as CacheStorage & { default?: Cache }).default
+    : undefined
+
+  if (edgeCache) {
+    try {
+      const cached = await edgeCache.match(cacheKey)
+      if (cached) {
+        return new Response(cached.body, {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers: new Headers(cached.headers),
+        })
+      }
+    }
+    catch {
+      // Fall through to regenerate the feed if edge cache is unavailable.
+    }
+  }
+
+  const weeklyResult = await getWeeklyListUncached({ pageSize: 10 })
+  const weeks = weeklyResult.items
 
   const feed = new RSS({
     title: siteConfig.title,
@@ -54,10 +76,22 @@ export async function GET() {
     })
   })
 
-  return new Response(feed.xml({ indent: true }), {
+  const response = new Response(feed.xml({ indent: true }), {
     headers: {
-      'Content-Type': 'application/xml',
-      'Cache-Control': `s-maxage=${RSS_CACHE_TTL_SECONDS}, max-age=${RSS_CACHE_TTL_SECONDS}, stale-while-revalidate=86400`, // 1 hour cache
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': `public, s-maxage=${RSS_CACHE_TTL_SECONDS}, max-age=300, stale-while-revalidate=86400`,
+      'Cloudflare-CDN-Cache-Control': `public, max-age=${RSS_CACHE_TTL_SECONDS}, stale-while-revalidate=86400, stale-if-error=604800`,
     },
   })
+
+  if (edgeCache) {
+    try {
+      await edgeCache.put(cacheKey, response.clone())
+    }
+    catch {
+      // Ignore cache write errors so feed delivery still succeeds.
+    }
+  }
+
+  return response
 }

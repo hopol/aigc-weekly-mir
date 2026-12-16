@@ -36,7 +36,7 @@ const nextConfig = {
     return [
       {
         source: '/rss.xml',
-        headers: weeklyCacheHeaders('public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800'),
+        headers: weeklyCacheHeaders('public, max-age=21600, stale-while-revalidate=86400, stale-if-error=604800'),
       },
       {
         source: '/sitemap.xml',
@@ -45,12 +45,12 @@ const nextConfig = {
       {
         source: '/weekly/:slug',
         missing: [{ type: 'header', key: 'RSC' }],
-        headers: weeklyCacheHeaders('public, max-age=900, stale-while-revalidate=3600, stale-if-error=86400'),
+        headers: weeklyCacheHeaders('public, max-age=21600, stale-while-revalidate=86400, stale-if-error=604800'),
       },
       {
         source: '/',
         missing: [{ type: 'header', key: 'RSC' }],
-        headers: weeklyCacheHeaders('public, max-age=300, stale-while-revalidate=900, stale-if-error=86400'),
+        headers: weeklyCacheHeaders('public, max-age=21600, stale-while-revalidate=86400, stale-if-error=604800'),
       },
       {
         source: '/admin/:path*',
