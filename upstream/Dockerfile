@@ -2,7 +2,7 @@ FROM nikolaik/python-nodejs:python3.12-nodejs22-bookworm
 
 ENV NODE_ENV=production
 
-RUN curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path \
+RUN curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6 --no-modify-path \
     && mv /root/.opencode/bin/opencode /usr/local/bin/opencode
 
 # 复制 Agent 配置到工作目录
